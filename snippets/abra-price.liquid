@@ -1,0 +1,90 @@
+{%- comment -%}
+  abra-price.liquid
+
+  Drop-in display snippet that renders an Abra pre-calculated price for a
+  variant (or selling plan allocation) with a compare-at strike-through and
+  graceful fallback to the default Shopify price.
+
+  Parameters:
+    variant                 (ProductVariant) — required.
+    selling_plan_allocation (SellingPlanAllocation) — optional. When provided,
+                              the snippet renders the subscription-adjusted price.
+    show_compare_at         (boolean) — optional, default true. Set to false to
+                              hide the strike-through compare-at price.
+    money_filter            (string) — optional. "money" (default) or
+                              "money_with_currency".
+    sale_class              (string) — optional. CSS class for the discounted
+                              price. Default: "abra-price abra-price--sale".
+    compare_class           (string) — optional. CSS class for the strike-through.
+                              Default: "abra-price abra-price--compare-at".
+    regular_class           (string) — optional. CSS class when no discount is
+                              active. Default: "abra-price abra-price--regular".
+
+  Usage (variant):
+    {% render 'abra-price', variant: product.selected_or_first_available_variant %}
+
+  Usage (selling plan):
+    {% render 'abra-price',
+        variant: variant,
+        selling_plan_allocation: variant.selling_plan_allocations.first %}
+{%- endcomment -%}
+
+{%- capture abra_price_cents -%}
+  {%- if selling_plan_allocation -%}
+    {%- render 'abra-resolve-selling-plan-price',
+        variant: variant,
+        selling_plan_allocation: selling_plan_allocation,
+        field: 'price' -%}
+  {%- else -%}
+    {%- render 'abra-resolve-variant-price', variant: variant, field: 'price' -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- capture abra_compare_cents -%}
+  {%- if selling_plan_allocation -%}
+    {%- render 'abra-resolve-selling-plan-price',
+        variant: variant,
+        selling_plan_allocation: selling_plan_allocation,
+        field: 'compare_at_price' -%}
+  {%- else -%}
+    {%- render 'abra-resolve-variant-price', variant: variant, field: 'compare_at_price' -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- liquid
+  assign abra_price_cents = abra_price_cents | strip
+  assign abra_compare_cents = abra_compare_cents | strip
+
+  if abra_price_cents != blank
+    assign abra_price_cents = abra_price_cents | plus: 0
+  else
+    assign abra_price_cents = 0
+  endif
+
+  if abra_compare_cents != blank
+    assign abra_compare_cents = abra_compare_cents | plus: 0
+  else
+    assign abra_compare_cents = 0
+  endif
+
+  assign show_compare_at = show_compare_at | default: true
+  assign sale_class = sale_class | default: 'abra-price abra-price--sale'
+  assign compare_class = compare_class | default: 'abra-price abra-price--compare-at'
+  assign regular_class = regular_class | default: 'abra-price abra-price--regular'
+  assign money_filter = money_filter | default: 'money'
+
+  if money_filter == 'money_with_currency'
+    assign abra_price_formatted = abra_price_cents | money_with_currency
+    assign abra_compare_formatted = abra_compare_cents | money_with_currency
+  else
+    assign abra_price_formatted = abra_price_cents | money
+    assign abra_compare_formatted = abra_compare_cents | money
+  endif
+-%}
+
+{%- if show_compare_at and abra_compare_cents > abra_price_cents -%}
+  <span class="{{ sale_class }}">{{ abra_price_formatted }}</span>
+  <s class="{{ compare_class }}">{{ abra_compare_formatted }}</s>
+{%- else -%}
+  <span class="{{ regular_class }}">{{ abra_price_formatted }}</span>
+{%- endif -%}

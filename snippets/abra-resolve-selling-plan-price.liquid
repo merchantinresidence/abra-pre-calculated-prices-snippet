@@ -1,0 +1,69 @@
+{%- comment -%}
+  abra-resolve-selling-plan-price.liquid
+
+  Resolves the Abra-discounted price (or compare-at price) for a selling plan
+  allocation, falling back to the allocation's default Shopify price.
+
+  The Abra pre-calculated metafield lives on the variant — there is no per
+  selling plan entry. To estimate the discounted subscription price, this
+  snippet derives the implied discount ratio from the variant
+  (pcp_price / variant.price) and applies it to selling_plan_allocation.price.
+
+  This snippet OUTPUTS A RAW INTEGER IN THE SHOP'S SMALLEST CURRENCY UNIT
+  (e.g. cents for USD). Wrap with `{% capture %}` and pipe through `money`.
+
+  Parameters:
+    variant                 (ProductVariant) — required.
+    selling_plan_allocation (SellingPlanAllocation) — required.
+    field                   (string) — optional. "price" (default) or "compare_at_price".
+
+  Fallback chain (price):
+    1. selling_plan_allocation.price * (pcp_entry.price / variant.price)
+    2. selling_plan_allocation.price
+
+  Fallback chain (compare_at_price):
+    1. selling_plan_allocation.compare_at_price (Shopify already exposes this)
+    2. selling_plan_allocation.price
+
+  Usage:
+    {%- for allocation in variant.selling_plan_allocations -%}
+      {%- capture sub_cents -%}
+        {%- render 'abra-resolve-selling-plan-price',
+            variant: variant,
+            selling_plan_allocation: allocation -%}
+      {%- endcapture -%}
+      {%- assign sub_cents = sub_cents | strip | plus: 0 -%}
+      {{ allocation.selling_plan.name }}: {{ sub_cents | money }}
+    {%- endfor -%}
+{%- endcomment -%}
+
+{%- liquid
+  assign abra_pcp_value = variant.metafields['$app:abra-pre-calculated-price'].PUBLIC.value
+  assign abra_pcp_country = localization.country.iso_code
+  assign abra_pcp_currency = cart.currency.iso_code | default: shop.currency
+  assign abra_pcp_entry = nil
+
+  if abra_pcp_value
+    if abra_pcp_value.byCountry and abra_pcp_country and abra_pcp_value.byCountry[abra_pcp_country]
+      assign abra_pcp_entry = abra_pcp_value.byCountry[abra_pcp_country]
+    elsif abra_pcp_value[abra_pcp_currency]
+      assign abra_pcp_entry = abra_pcp_value[abra_pcp_currency]
+    endif
+  endif
+
+  assign abra_pcp_field = field | default: 'price'
+  assign abra_sp_price = selling_plan_allocation.price
+  assign abra_sp_compare = selling_plan_allocation.compare_at_price | default: selling_plan_allocation.price
+-%}
+
+{%- if abra_pcp_field == 'compare_at_price' -%}
+  {{- abra_sp_compare -}}
+{%- else -%}
+  {%- if abra_pcp_entry and abra_pcp_entry.price and variant.price and variant.price > 0 -%}
+    {%- assign abra_pcp_ratio = abra_pcp_entry.price | times: 1000000 | divided_by: variant.price -%}
+    {%- assign abra_sp_discounted = abra_sp_price | times: abra_pcp_ratio | divided_by: 1000000 -%}
+    {{- abra_sp_discounted -}}
+  {%- else -%}
+    {{- abra_sp_price -}}
+  {%- endif -%}
+{%- endif -%}

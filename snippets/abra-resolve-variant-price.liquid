@@ -1,0 +1,59 @@
+{%- comment -%}
+  abra-resolve-variant-price.liquid
+
+  Resolves the Abra pre-calculated price (or compare-at price) for a variant,
+  falling back to the variant's default Shopify price.
+
+  This snippet OUTPUTS A RAW INTEGER IN THE SHOP'S SMALLEST CURRENCY UNIT
+  (e.g. cents for USD). It is designed to be wrapped in `{% capture %}` so
+  the caller can pipe the result through `money`, `money_with_currency`, etc.
+
+  Parameters:
+    variant       (ProductVariant) — required. The variant to resolve a price for.
+    field         (string) — optional. Either "price" (default) or "compare_at_price".
+
+  Selection order:
+    1. variant.metafields['$app:abra-pre-calculated-price'].PUBLIC.value.byCountry[ISO]
+       (matched against localization.country.iso_code)
+    2. variant.metafields['$app:abra-pre-calculated-price'].PUBLIC.value[CURRENCY]
+       (matched against cart.currency.iso_code, or shop.currency as fallback)
+    3. variant.price (or variant.compare_at_price)
+
+  Usage:
+    {%- capture sale_cents -%}
+      {%- render 'abra-resolve-variant-price', variant: variant -%}
+    {%- endcapture -%}
+    {%- assign sale_cents = sale_cents | strip | plus: 0 -%}
+    <span class="price--sale">{{ sale_cents | money }}</span>
+{%- endcomment -%}
+
+{%- liquid
+  assign abra_pcp_value = variant.metafields['$app:abra-pre-calculated-price'].PUBLIC.value
+  assign abra_pcp_country = localization.country.iso_code
+  assign abra_pcp_currency = cart.currency.iso_code | default: shop.currency
+  assign abra_pcp_entry = nil
+
+  if abra_pcp_value
+    if abra_pcp_value.byCountry and abra_pcp_country and abra_pcp_value.byCountry[abra_pcp_country]
+      assign abra_pcp_entry = abra_pcp_value.byCountry[abra_pcp_country]
+    elsif abra_pcp_value[abra_pcp_currency]
+      assign abra_pcp_entry = abra_pcp_value[abra_pcp_currency]
+    endif
+  endif
+
+  assign abra_pcp_field = field | default: 'price'
+-%}
+
+{%- if abra_pcp_field == 'compare_at_price' -%}
+  {%- if abra_pcp_entry and abra_pcp_entry.compare_at_price -%}
+    {{- abra_pcp_entry.compare_at_price -}}
+  {%- elsif variant.compare_at_price -%}
+    {{- variant.compare_at_price -}}
+  {%- endif -%}
+{%- else -%}
+  {%- if abra_pcp_entry and abra_pcp_entry.price -%}
+    {{- abra_pcp_entry.price -}}
+  {%- else -%}
+    {{- variant.price -}}
+  {%- endif -%}
+{%- endif -%}
