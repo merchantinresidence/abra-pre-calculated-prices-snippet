@@ -57,7 +57,7 @@ client-side**, but **without waiting for JavaScript to load**. That means:
                                   +--------------+--------------+
                                                  |
                                                  v
-                          variant.metafields['$app:abra-pre-calculated-price']
+                          variant.metafields['app--1795063809--abra-pre-calculated-price']
                                        .PUBLIC.value
                                                  |
                                                  v
@@ -78,7 +78,7 @@ metafield directly in Liquid — no JavaScript required.
 
 | Property      | Value                                  |
 | ------------- | -------------------------------------- |
-| Namespace     | `$app:abra-pre-calculated-price`       |
+| Namespace     | `app--1795063809--abra-pre-calculated-price`       |
 | Key           | `PUBLIC`                               |
 | Owner type    | `ProductVariant`                       |
 | Type          | `json`                                 |

@@ -38,7 +38,7 @@
 {%- endcomment -%}
 
 {%- liquid
-  assign abra_pcp_value = variant.metafields['$app:abra-pre-calculated-price'].PUBLIC.value
+  assign abra_pcp_value = variant.metafields['app--1795063809--abra-pre-calculated-price'].PUBLIC.value
   assign abra_pcp_country = localization.country.iso_code
   assign abra_pcp_currency = cart.currency.iso_code | default: shop.currency
   assign abra_pcp_entry = nil

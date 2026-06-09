@@ -13,9 +13,9 @@
     field         (string) — optional. Either "price" (default) or "compare_at_price".
 
   Selection order:
-    1. variant.metafields['$app:abra-pre-calculated-price'].PUBLIC.value.byCountry[ISO]
+    1. variant.metafields['app--1795063809--abra-pre-calculated-price'].PUBLIC.value.byCountry[ISO]
        (matched against localization.country.iso_code)
-    2. variant.metafields['$app:abra-pre-calculated-price'].PUBLIC.value[CURRENCY]
+    2. variant.metafields['app--1795063809--abra-pre-calculated-price'].PUBLIC.value[CURRENCY]
        (matched against cart.currency.iso_code, or shop.currency as fallback)
     3. variant.price (or variant.compare_at_price)
 
@@ -28,7 +28,7 @@
 {%- endcomment -%}
 
 {%- liquid
-  assign abra_pcp_value = variant.metafields['$app:abra-pre-calculated-price'].PUBLIC.value
+  assign abra_pcp_value = variant.metafields['app--1795063809--abra-pre-calculated-price'].PUBLIC.value
   assign abra_pcp_country = localization.country.iso_code
   assign abra_pcp_currency = cart.currency.iso_code | default: shop.currency
   assign abra_pcp_entry = nil
